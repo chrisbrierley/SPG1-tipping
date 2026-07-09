@@ -64,16 +64,21 @@ def area_mean_monthly_sst(path):
 
 
 def winter_djfm_mean(monthly):
-    """DJFM mean SST, weighted by days in month; winter labelled by its JFM year."""
+    """DJFM mean SST, weighted by days in month; winter labelled by its JFM year.
+
+    If `monthly` has no "days" column, Gregorian month lengths are assumed
+    (for other calendars, e.g. 360_day, supply the column).
+    """
     monthly = monthly.copy()
     monthly["winter"] = np.where(
         monthly["month"] == 12, monthly["year"] + 1, monthly["year"]
     )
     djfm = monthly[monthly["month"].isin([12, 1, 2, 3])].copy()
-    djfm["days"] = [
-        calendar.monthrange(y, m)[1]
-        for y, m in zip(djfm["year"], djfm["month"])
-    ]
+    if "days" not in djfm:
+        djfm["days"] = [
+            calendar.monthrange(y, m)[1]
+            for y, m in zip(djfm["year"], djfm["month"])
+        ]
 
     # keep only complete winters (4 months)
     counts = djfm.groupby("winter")["month"].count()
@@ -126,7 +131,12 @@ def main():
     monthly = area_mean_monthly_sst(path)
     winter = winter_djfm_mean(monthly)
     running, change, events = find_events(winter)
+    stem = path.stem.replace("sst_Amon_", "SPG1_")
+    write_outputs(winter, running, change, events, stem, "MPI-ESM-TRSF")
 
+
+def write_outputs(winter, running, change, events, stem, run_label):
+    """CSV, event listing and two-panel timeseries plot for one simulation."""
     out = pd.DataFrame(
         {
             "winter_sst_degC": winter,
@@ -135,7 +145,6 @@ def main():
             "spg1_event": (change < THRESHOLD).astype(int),
         }
     )
-    stem = path.stem.replace("sst_Amon_", "SPG1_")
     out.to_csv(REPO / f"{stem}_timeseries.csv", index_label="winter_year")
     events.to_csv(REPO / f"{stem}_events.csv", index=False)
 
@@ -156,7 +165,7 @@ def main():
     axes[0].legend(loc="upper right", fontsize=8)
     axes[0].set_title(
         "SPG1: whole-SPG (50-60\N{DEGREE SIGN}N, 60-0\N{DEGREE SIGN}W) "
-        "winter SST, MPI-ESM-TRSF"
+        f"winter SST, {run_label}"
     )
 
     axes[1].plot(change.index, change, color="tab:blue", lw=0.6)
