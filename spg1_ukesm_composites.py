@@ -30,7 +30,8 @@ import xarray as xr
 import xclim
 
 from spg1_events import (
-    LAT_BOUNDS, LON_BOUNDS, REPO, find_events, winter_djfm_mean,
+    DATADIR, FIGDIR, LAT_BOUNDS, LON_BOUNDS, REPO, find_events,
+    winter_djfm_mean,
 )
 
 UKESM = REPO / "UKESM1_geog0121"
@@ -185,14 +186,14 @@ def plot_pair(fields, titles, units, fname, suptitle):
         ax.set_title(title, fontsize=10)
         fig.colorbar(pcm, ax=ax, shrink=0.6, label=unit)
     fig.suptitle(suptitle, fontsize=12)
-    fig.savefig(REPO / fname, dpi=150, bbox_inches="tight")
+    fig.savefig(FIGDIR / fname, dpi=150, bbox_inches="tight")
     print(f"Wrote {fname}")
 
 
 def main():
     ts_comp, pr_comp, n_ens = ensemble_winter_composites()
     xr.Dataset({"ts_anomaly": ts_comp, "pr_anomaly": pr_comp}).to_netcdf(
-        REPO / "SPG1_composite_UKESM_ensemble_winter.nc"
+        DATADIR / "SPG1_composite_UKESM_ensemble_winter.nc"
     )
     plot_pair(
         [ts_comp, pr_comp],
@@ -204,10 +205,10 @@ def main():
     )
 
     rx_comp, fd_comp, n_ev = extreme_composites(
-        REPO / "SPG1_UKESM1-0-LL_historical-ssp245_r1i1p1f2_events.csv"
+        DATADIR / "SPG1_UKESM1-0-LL_historical-ssp245_r1i1p1f2_events.csv"
     )
     xr.Dataset({"rx5day_diff": rx_comp, "frost_days_diff": fd_comp}).to_netcdf(
-        REPO / "SPG1_composite_UKESM_extremes_r1i1p1f2.nc"
+        DATADIR / "SPG1_composite_UKESM_extremes_r1i1p1f2.nc"
     )
     plot_pair(
         [rx_comp, fd_comp],

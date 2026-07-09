@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Analysis outputs: netCDF composites are regenerable, only CSVs are tracked
+results/data/*.nc

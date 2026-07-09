@@ -29,6 +29,8 @@ import pandas as pd
 import xarray as xr
 
 REPO = Path(__file__).parent
+FIGDIR = REPO / "results" / "figures"
+DATADIR = REPO / "results" / "data"
 DEFAULT_FILE = (
     REPO / "holocene_transients" / "MPI_ESM_TRSF"
     / "sst_Amon_MPI_ESM_TRSF_slo0043_100101_885012.nc"
@@ -145,8 +147,10 @@ def write_outputs(winter, running, change, events, stem, run_label):
             "spg1_event": (change < THRESHOLD).astype(int),
         }
     )
-    out.to_csv(REPO / f"{stem}_timeseries.csv", index_label="winter_year")
-    events.to_csv(REPO / f"{stem}_events.csv", index=False)
+    FIGDIR.mkdir(parents=True, exist_ok=True)
+    DATADIR.mkdir(parents=True, exist_ok=True)
+    out.to_csv(DATADIR / f"{stem}_timeseries.csv", index_label="winter_year")
+    events.to_csv(DATADIR / f"{stem}_events.csv", index=False)
 
     print(f"\nWinters analysed: {len(winter)} "
           f"({winter.index.min()}-{winter.index.max()})")
@@ -186,7 +190,7 @@ def write_outputs(winter, running, change, events, stem, run_label):
     axes[0].legend(loc="upper right", fontsize=8)
 
     fig.tight_layout()
-    fig.savefig(REPO / f"{stem}_timeseries.png", dpi=150)
+    fig.savefig(FIGDIR / f"{stem}_timeseries.png", dpi=150)
     print(f"\nWrote {stem}_timeseries.csv, {stem}_events.csv, "
           f"{stem}_timeseries.png")
 

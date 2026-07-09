@@ -21,12 +21,14 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+from spg1_events import DATADIR, FIGDIR
+
 REPO = Path(__file__).parent
 SST_FILE = (
     REPO / "holocene_transients" / "MPI_ESM_TRSF"
     / "sst_Amon_MPI_ESM_TRSF_slo0043_100101_885012.nc"
 )
-EVENTS_CSV = REPO / "SPG1_MPI_ESM_TRSF_slo0043_100101_885012_events.csv"
+EVENTS_CSV = DATADIR / "SPG1_MPI_ESM_TRSF_slo0043_100101_885012_events.csv"
 FIRST_YEAR = 1001  # first (partial-winter) year in the file
 BASELINE_YEARS = 10
 
@@ -93,7 +95,7 @@ def main():
             "n_events": len(usable),
         },
     )
-    comp.to_netcdf(REPO / "SPG1_composite_MPI_ESM_TRSF.nc")
+    comp.to_netcdf(DATADIR / "SPG1_composite_MPI_ESM_TRSF.nc")
 
     # sanity check: box mean should be a cooling of roughly the SPG1 magnitude
     box = comp.sel(
@@ -130,7 +132,7 @@ def main():
         "box = SPG region)"
     )
     fig.tight_layout()
-    fig.savefig(REPO / "SPG1_composite_MPI_ESM_TRSF.png", dpi=150)
+    fig.savefig(FIGDIR / "SPG1_composite_MPI_ESM_TRSF.png", dpi=150)
     print("Wrote SPG1_composite_MPI_ESM_TRSF.nc and .png")
 
 

@@ -26,7 +26,8 @@ import pandas as pd
 import xarray as xr
 
 from spg1_events import (
-    LAT_BOUNDS, LON_BOUNDS, REPO, THRESHOLD, find_events, winter_djfm_mean,
+    DATADIR, FIGDIR, LAT_BOUNDS, LON_BOUNDS, REPO, THRESHOLD, find_events,
+    winter_djfm_mean,
 )
 
 UKESM = REPO / "UKESM1_geog0121"
@@ -127,8 +128,8 @@ def main():
 
     events = pd.concat(all_events, ignore_index=True)
     series = pd.concat(all_series, ignore_index=True)
-    events.to_csv(REPO / f"{STEM}_events.csv", index=False)
-    series.to_csv(REPO / f"{STEM}_timeseries.csv", index=False)
+    events.to_csv(DATADIR / f"{STEM}_events.csv", index=False)
+    series.to_csv(DATADIR / f"{STEM}_timeseries.csv", index=False)
     print(f"\nTotal: {len(events)} events, "
           f"{int(events.persistent.sum())} persistent")
 
@@ -155,7 +156,7 @@ def main():
         fontsize=11,
     )
     fig.tight_layout(rect=(0, 0, 1, 0.96))
-    fig.savefig(REPO / f"{STEM}.png", dpi=150)
+    fig.savefig(FIGDIR / f"{STEM}.png", dpi=150)
     print(f"Wrote {STEM}_events.csv, {STEM}_timeseries.csv, {STEM}.png")
 
 
