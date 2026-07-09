@@ -207,7 +207,42 @@ before, and the three difference maps averaged:
 
 Caveat: no daily `tasmin` is available locally, so **frost days are computed
 from daily-mean `tas` < 0 °C**, which undercounts true frost days (xclim was
-fed `tas` renamed to `tasmin`, with its CF checks set to log-only).
+fed `tas` renamed to `tasmin`, with its CF checks set to log-only). The
+ensemble version below removes this caveat by streaming true `tasmin` from
+ESGF.
+
+### Ensemble extreme indices (`spg1_ukesm_extremes_ensemble.py`)
+
+The same two indices recomputed for **all 33 events of the historical+ssp370
+ensemble detection**, using daily `pr` and **true `tasmin`** streamed from
+the CEDA THREDDS server via OPeNDAP (URLs from `esgf_missing_files.csv`;
+only r1's historical `pr` is local). Practicalities: OPeNDAP delivers
+~2 MB/s per connection and THREDDS rejects responses over 500 MB, so reads
+are chunked in 5-year slabs, members run in parallel (4 processes), and the
+analysis is restricted to an Atlantic/Europe sector (90°W–40°E, 20–85°N)
+that contains the coherent signal seen in the r1-only maps — a global pull
+would be ~50 GB. The run takes ~25 minutes; each event decade-difference is
+computed as before (10 years from event start minus the 10 years before).
+
+![Ensemble RX5day composite](results/figures/SPG1_composite_UKESM_extremes_ensemble_rx5day.png)
+
+![Ensemble frost days composite](results/figures/SPG1_composite_UKESM_extremes_ensemble_frostdays.png)
+
+With 11× more events the composites become coherent:
+
+- **Frost days** now show a clean dipole: an increase of up to ~15–20
+  days/yr over the cooled ocean itself, centred in the western/central SPG
+  box, against strong *decreases* (beyond −20 days/yr) along the Nordic
+  Seas/Barents ice edge. The latter is the sea-ice retreat and background
+  warming between the two decades (many events sit in the warming scenario
+  era) rather than an SPG response; land areas show only weak changes.
+- **RX5day** is no longer pure speckle: a band of *reduced* 5-day rainfall
+  maxima (~2–6 mm) sits over the SPG box and extends northeast past Iceland,
+  with weak increases in the mid-latitude Atlantic south of ~50°N —
+  consistent with reduced evaporation over the cooled gyre and the southward
+  storm-track shift seen in the winter-mean precipitation composite.
+  Subtropical grid-point noise remains, as expected for a max-statistic with
+  a modest sample.
 
 ## Remote data from ESGF (`esgf_missing_files.csv`)
 
