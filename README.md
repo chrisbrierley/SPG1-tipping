@@ -86,7 +86,7 @@ Applied to
   clustered, pointing to internal decadal variability rather than forced
   transitions.
 
-![SPG1/SPG1P events in MPI-ESM-TRSF](SPG1_MPI_ESM_TRSF_slo0043_100101_885012_timeseries.png)
+![SPG1/SPG1P events in MPI-ESM-TRSF](results/figures/SPG1_MPI_ESM_TRSF_slo0043_100101_885012_timeseries.png)
 
 *Top: winter (DJFM) SPG SST (grey) and its decadal running mean (black).
 Bottom: 10-year change of the running mean against the −0.5 °C threshold
@@ -111,7 +111,7 @@ immediately before it; the 74 anomaly fields are then averaged:
 python spg1_composite.py   # reads the events CSV produced by spg1_events.py
 ```
 
-![Composite winter SST anomaly of SPG1 events](SPG1_composite_MPI_ESM_TRSF.png)
+![Composite winter SST anomaly of SPG1 events](results/figures/SPG1_composite_MPI_ESM_TRSF.png)
 
 The composite shows a classic SPG-cooling dipole: cooling beyond −0.6 °C
 filling the SPG box and extending southeast towards Iberia and northwest
@@ -148,7 +148,7 @@ Three SPG1 events in 250 winters, all persistent (SPG1P):
 | 1973 | 1973 | −0.54 °C |
 | 2015–2023 | 2020 | −0.85 °C |
 
-![SPG1 events in UKESM1-0-LL hist+ssp245](SPG1_UKESM1-0-LL_historical-ssp245_r1i1p1f2_timeseries.png)
+![SPG1 events in UKESM1-0-LL hist+ssp245](results/figures/SPG1_UKESM1-0-LL_historical-ssp245_r1i1p1f2_timeseries.png)
 
 The most striking event is 2015–2023: the SPG warms sharply through the
 1990s–2000s (running mean peaks ~7.1 °C around 2007) then drops ~1 °C into
@@ -168,7 +168,7 @@ includes the small land areas, as no `sftlf` is local). The members yield
 1–7 events each, 47 in total, all pooled into the composite (mid-event
 winter minus the preceding 10 winters, as for MPI).
 
-![UKESM ensemble winter composites](SPG1_composite_UKESM_ensemble_winter.png)
+![UKESM ensemble winter composites](results/figures/SPG1_composite_UKESM_ensemble_winter.png)
 
 The SST panel shows the expected strong cooling in and around the SPG box,
 deepest in the Labrador Sea/Davis Strait, but with an interesting difference
@@ -187,7 +187,7 @@ three hist+ssp245 events, annual RX5day
 were computed for the 10 years from the event start versus the 10 years
 before, and the three difference maps averaged:
 
-![UKESM extremes composites](SPG1_composite_UKESM_extremes_r1i1p1f2.png)
+![UKESM extremes composites](results/figures/SPG1_composite_UKESM_extremes_r1i1p1f2.png)
 
 - **Frost days** show a coherent story: an *increase* (up to ~10 days/yr)
   over the northwest Atlantic around the SPG box and adjacent eastern
@@ -234,7 +234,7 @@ ensemble composites above.
 
 **33 events across the 13 members over 1851–2100, 20 of them persistent.**
 
-![SPG1 events in the UKESM hist+ssp370 ensemble](SPG1_UKESM1-0-LL_historical-ssp370_ensemble.png)
+![SPG1 events in the UKESM hist+ssp370 ensemble](results/figures/SPG1_UKESM1-0-LL_historical-ssp370_ensemble.png)
 
 - Event frequency varies a lot between members: r9 has 5, while r8 has none
   at all in 250 years.
