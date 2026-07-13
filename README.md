@@ -373,3 +373,61 @@ internal decadal AMOC variability).** Points of comparison with MPI:
 Output files: `results/figures/SPG1_..._ensemble_amoc.png` and
 `results/data/SPG1_..._ensemble_amoc.csv` (per member and year: AMOC and
 its ensemble-mean-removed anomaly).
+
+## Third model: MPI-ESM1-2-LR grand ensemble (`spg1_events_mpige.py`)
+
+The local MPI grand ensemble holding (`/data/oacd/smiles/MPI`) has 30
+members (r1–r30, i1p1f1) of historical+ssp245, but only **daily** `tas`,
+`pr` and `sfcWind` — no `tos` — so, as for the UKESM `ts`-based analysis,
+events are detected from the SPG-box mean of daily `tas` averaged over each
+DJFM winter (proleptic-Gregorian calendar, so real month lengths; the box
+mean includes land, and winter air temperature over the box runs ~3.5–5 °C,
+cooler than the ocean-only `tos` index).
+
+**135 SPG1 events in 7,500 member-winters (1851–2100), 88 persistent** —
+2–8 per member, i.e. ~1.8 per century, a substantially higher rate than
+UKESM's (33 events in 3,250 member-winters, ~1.0 per century) and than the
+MPI-ESM Holocene transient (~1.0 per century with the same T63 grid but a
+`tos`-like regridded SST). 26 events start in the scenario era; under
+ssp245 events keep occurring right through 2100. The largest drop is a
+remarkable −2.16 °C/decade (r4, 1894–1904, non-persistent).
+
+![SPG1 events in the MPI-GE ensemble](results/figures/SPG1_MPI-ESM1-2-LR_historical-ssp245_ensemble.png)
+
+### MPI-GE composites (`spg1_mpige_composites.py`)
+
+Winter (DJFM) `tas` and `pr` composites (mid-event winter minus preceding
+10 winters, all 135 events, computed from the daily fields), plus the same
+xclim extreme-index decade differences as the UKESM ensemble analysis, on
+the same Atlantic/Europe sector. All data are local, so no domain
+compromise is needed for the winter maps. Frost days again use daily-mean
+`tas` < 0 °C (no `tasmin` in the holding) — an undercount.
+
+![MPI-GE winter composites](results/figures/SPG1_composite_MPIGE_ensemble_winter.png)
+
+![MPI-GE RX5day composite](results/figures/SPG1_composite_MPIGE_extremes_ensemble_rx5day.png)
+
+![MPI-GE frost days composite](results/figures/SPG1_composite_MPIGE_extremes_ensemble_frostdays.png)
+
+The patterns echo UKESM to a striking degree, suggesting they are robust
+features of SPG1 events rather than model quirks:
+
+- **Winter SST/tas**: cooling centred on the western SPG/Labrador Sea
+  (~−0.7 °C) with warming over the Nordic Seas, Barents and the Eurasian
+  continent — the same large-scale circulation-shift pattern as UKESM,
+  rather than the purely local cooling of the MPI Holocene composite.
+- **Winter precipitation**: drying between the box and ~45°N and over
+  Iberia/Morocco, wetter along the shifted storm track — plus an
+  El Niño-like tropical Pacific signature also visible in the UKESM
+  composite.
+- **Frost days**: a strong increase (locally >7 days/yr) over the cooled
+  western SPG, with *decreases* over Scandinavia and the Barents ice edge —
+  same dipole as UKESM, here from 135 events and correspondingly sharper.
+- **RX5day**: the clearest storm-track story yet — a pronounced increase
+  band near 40°N off the US east coast on the southern flank of the
+  shifted jet, drying across the subtropical Atlantic/NW Africa, and
+  reduced extremes in the Denmark Strait.
+
+Output files: `SPG1_MPI-ESM1-2-LR_historical-ssp245_ensemble_{events.csv,timeseries.csv,png}`,
+`SPG1_composite_MPIGE_ensemble_winter.{nc,png}` and
+`SPG1_composite_MPIGE_extremes_ensemble{.nc,_rx5day.png,_frostdays.png}`.
