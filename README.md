@@ -336,3 +336,40 @@ ensemble composites above.
 
 Output files: `SPG1_UKESM1-0-LL_historical-ssp370_ensemble_{events.csv,timeseries.csv,png}`
 (the events CSV has a `member` column; the timeseries CSV is long-format).
+
+## UKESM SPG1 events and the AMOC (`spg1_amoc_ukesm.py`)
+
+AMOC 30°N annual timeseries (1850–2100) come from the CVDP summary files in
+`/data/oacd/geog0121/UKESM1_summary_files/SMILE_members/` (variable
+`amoc_timeseries_ann` in the `*_ssp370_*` files). Not every file carries the
+AMOC diagnostics: 11 of the 13 detection members have it (r9 and r10 do
+not), covering 24 of the 33 SPG1 events. Because ssp370 forces a large
+common AMOC signal — a rise to ~18.5 Sv around 1985 followed by a collapse
+to ~10 Sv by 2100 — the coupling statistics use member-minus-ensemble-mean
+*anomalies*, unlike the (unforced) MPI analysis.
+
+![AMOC vs SPG1 events in the UKESM ensemble](results/figures/SPG1_UKESM1-0-LL_historical-ssp370_ensemble_amoc.png)
+
+**As in MPI, the events are AMOC-linked: 21 of 24 coincide with a decadal
+AMOC anomaly decline, averaging −0.58 Sv (~1.0 standard deviation of the
+internal decadal AMOC variability).** Points of comparison with MPI:
+
+- The decadal running-mean anomalies correlate at r = 0.63 (pooled across
+  members), similar to MPI's 0.55. But the concurrent 10-yr *changes*
+  correlate at only r = 0.36 (MPI: 0.64), and the best lag has the **AMOC
+  change leading the SST change by ~4 years** (r = 0.41) — a hint of
+  precursor behaviour that was absent in MPI, though the improvement over
+  lag 0 is modest.
+- The superposed-epoch composite shows a shallower drop than MPI (~−0.9 Sv
+  into the event against internal variability of ~0.6 Sv), with the AMOC
+  anomaly staying ~0.3–0.5 Sv low for decades afterwards rather than
+  recovering — consistent with UKESM events being fewer, longer and more
+  persistent than MPI's.
+- Event peaks scatter along the whole forced AMOC trajectory, including
+  several on the steep post-2020 collapse: the SPG1 definition keeps
+  finding internally-generated decadal events superimposed on the forced
+  decline rather than simply flagging the decline itself.
+
+Output files: `results/figures/SPG1_..._ensemble_amoc.png` and
+`results/data/SPG1_..._ensemble_amoc.csv` (per member and year: AMOC and
+its ensemble-mean-removed anomaly).
