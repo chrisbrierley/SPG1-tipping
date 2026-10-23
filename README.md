@@ -191,7 +191,8 @@ change on the model-year axis).
 ## Climate impacts of AMOC weakening vs SPG1 events (`spg1_amoc_impacts_mpi.py`)
 
 To separate what the SPG1 events do from what an AMOC slowdown does, winter
-(DJFM) SST, surface air temperature and precipitation for MPI-ESM-TRSF
+(DJFM) SST, surface air temperature and precipitation, plus annual-mean
+(calendar-year) precipitation, for MPI-ESM-TRSF
 (monthly `tas`/`pr`/`sst` from `/data/oacd/input_for_cvdp/MPI_ESM_TRSF/`)
 are mapped three ways on the same decadal footing:
 
@@ -202,16 +203,20 @@ are mapped three ways on the same decadal footing:
   more than a threshold over 10 years. The threshold, −2.0 Sv/decade
   (1.8σ), is chosen to give the same number of events (75 vs 74), so the
   two selections are equally strict. Same anomaly definition;
-- **regression** of the 10-yr change in each grid point's decadal running
-  mean on the 10-yr AMOC change, scaled to a 1 Sv weakening (the 10-yr
-  differencing removes the orbital trend).
+- **regressions** of the 10-yr change in each grid point's decadal running
+  mean on the 10-yr change of (i) the AMOC and (ii) the SPG1 index
+  (SPG-box winter SST), using all years rather than just events (the 10-yr
+  differencing removes the orbital trend). The values quoted below are per
+  1 Sv weakening; the regression figure scales each to a 1σ decline of its
+  index (1.11 Sv; 0.29 °C) so the two share a colour scale.
 
 ```bash
 SPG1_CACHE=/some/scratch python spg1_amoc_impacts_mpi.py
 ```
 
-(The per-winter fields, ~0.6 GB per variable, are cached in `$SPG1_CACHE`,
-default `results/data`.)
+(The per-winter/per-year fields, ~0.6 GB per variable and season, are
+cached in `$SPG1_CACHE`, default `results/data`. Annual composites use the
+mid-event year minus the preceding 10 years.)
 
 ![SPG1 events vs AMOC weakening](results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF.png)
 
@@ -221,14 +226,14 @@ above: AMOC weakening accompanies SPG events but does not reliably produce
 them. North Atlantic sector (20–80°N, 90°W–40°E) pattern correlations with
 the SPG1 composite, and SPG-box means:
 
-| | SST | tas | pr |
-|---|---|---|---|
-| pattern r: SPG1 vs AMOC-decline composite | 0.80 | 0.28 | 0.38 |
-| pattern r: SPG1 vs regression | 0.79 | 0.53 | 0.48 |
-| pattern r: SPG1 vs AMOC declines *without* SPG1 | 0.58 | **−0.34** | 0.05 |
-| SPG box, SPG1 composite | −0.43 °C | −0.57 °C | +0.01 mm/d |
-| SPG box, AMOC-decline composite | −0.26 °C | −0.23 °C | −0.02 mm/d |
-| SPG box, per 1 Sv weakening | −0.17 °C | −0.19 °C | −0.03 mm/d |
+| | SST (DJFM) | tas (DJFM) | pr (DJFM) | pr (annual) |
+|---|---|---|---|---|
+| pattern r: SPG1 vs AMOC-decline composite | 0.80 | 0.28 | 0.38 | 0.50 |
+| pattern r: SPG1 vs regression | 0.79 | 0.53 | 0.48 | 0.61 |
+| pattern r: SPG1 vs AMOC declines *without* SPG1 | 0.58 | **−0.34** | 0.05 | 0.34 |
+| SPG box, SPG1 composite | −0.43 °C | −0.57 °C | +0.01 mm/d | −0.02 mm/d |
+| SPG box, AMOC-decline composite | −0.26 °C | −0.23 °C | −0.02 mm/d | −0.03 mm/d |
+| SPG box, per 1 Sv weakening | −0.17 °C | −0.19 °C | −0.03 mm/d | −0.02 mm/d |
 
 - **SST: the same fingerprint.** AMOC weakening produces the
   SPG-cold / Gulf Stream-warm dipole of the SPG1 composite (r ≈ 0.8), only
@@ -252,8 +257,59 @@ the SPG1 composite, and SPG-box means:
   composite shares the North Atlantic part (r ≈ 0.4–0.5), but its tropical
   signals, mostly in the Pacific, are dominated by noise from single
   winters (note the regression's much smaller scale, ~0.05 mm/day per Sv).
+- **Annual-mean precipitation** gives the clearest AMOC fingerprint. The
+  regression shows a clean southward shift of the Atlantic and eastern
+  Pacific ITCZ: a drying band at ~5–15°N from the Caribbean and northern
+  South America across the tropical North Atlantic to West Africa/the Sahel,
+  and wetting just south of the equator from NE Brazil to the Gulf of
+  Guinea (up to ~0.06 mm/day per Sv). It also shows drying over the cooled
+  SPG, Nordic Seas and northern Europe, with a wet band along the warmed
+  Gulf Stream. The AMOC-decline composite reproduces the southern-tropical
+  Atlantic wetting. The SPG1 composite matches the regression better
+  annually than in winter (r = 0.61 vs 0.48), mostly through the
+  extratropical North Atlantic (Gulf Stream wet band, drying to the north).
+  Its tropical Atlantic shift is weak and its Pacific is dominated by
+  ENSO-like noise. Unlike temperature, annual rainfall over the North
+  Atlantic responds similarly whether or not an SPG1 event occurs (r = 0.34
+  for AMOC declines without one, vs 0.05 in winter): the annual rainfall
+  response is closer to a direct AMOC/SST response, while the
+  winter-specific part is shaped by the event's circulation anomaly.
 
 ![AMOC declines with vs without SPG1 events](results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_split.png)
+
+### Regression patterns: SPG cooling vs AMOC weakening
+
+![Regression patterns of SPG cooling and AMOC weakening](results/figures/SPG1_vs_AMOC_regressions_MPI_ESM_TRSF.png)
+
+Regressed over all years, the two indices give much more similar patterns
+than the event composites. North Atlantic sector pattern correlations
+between the SPG and AMOC regressions are 0.93 (SST), 0.82 (tas), 0.80
+(winter pr) and 0.84 (annual pr). This is expected, since the decadal
+changes of the two indices are themselves correlated at r = 0.64. The
+differences show what goes with the SPG beyond the AMOC:
+
+- **SST:** a 1σ SPG cooling concentrates the cold anomaly in the gyre and
+  Labrador/Irminger Seas, while a 1σ AMOC weakening spreads it further
+  into the Nordic and Barents Seas. Both have the Gulf Stream warm spot.
+- **Air temperature:** the SPG regression has the strongest cooling over
+  Labrador, Baffin and Greenland (about −0.45 °C per 1σ, against
+  −0.35 °C in the SPG box), with *weak warming over the Barents Sea and
+  northern Eurasia*. This is a muted form of the dipole in the SPG1
+  composite. The AMOC regression cools the whole Arctic, Eurasia included.
+  Most of this contrast lies east of 40°E, outside the sector used for the
+  pattern correlations, so the 0.82 overstates the agreement over Eurasia.
+- **Precipitation:** both show drying over the gyre and the wet Gulf Stream
+  band. In the tropics they differ:
+  - The AMOC regression has a clear southward Atlantic ITCZ shift, with
+    wetting from NE Brazil to the Gulf of Guinea.
+  - The SPG regression has a weaker version of that wetting, but a strong
+    northern-tropical drying band from Central America to West Africa in
+    the annual mean.
+  - The SPG regression also has large tropical Pacific signals (in winter,
+    wetter central/eastern equatorial Pacific and a drier Maritime
+    Continent, El Niño-like) that the AMOC regression lacks. This may be an
+    ENSO/Pacific link to decadal SPG variability in this model. The
+    regression cannot say which way it acts.
 
 Caveats: each event composite uses one winter per event, so it is noisy
 (especially for pr and away from the North Atlantic). The regression is far
@@ -262,6 +318,7 @@ gives regression-implied anomalies about 2–3× the per-Sv values. The AMOC
 index is at 30°N (see above).
 
 Output files: `results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF{,_split}.png`,
+`results/figures/SPG1_vs_AMOC_regressions_MPI_ESM_TRSF.png`,
 `results/data/SPG1_..._amoc_events.csv` (AMOC-decline events with an
 SPG1-overlap flag), `results/data/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_stats.csv`
 and the composite/regression fields in
