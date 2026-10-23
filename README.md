@@ -169,6 +169,16 @@ deviations of the AMOC's decadal variability).** In more detail:
   equally large AMOC declines (< −2 Sv) do *not* produce an SPG1 event —
   AMOC weakening is close to necessary but not sufficient for SPG cooling
   of this magnitude in this model.
+- The converse view (blue squares in the scatter) uses **AMOC-decline
+  events**: the SPG1 definition applied to the AMOC, with a −2.0 Sv/decade
+  threshold (1.8σ) that gives the same number of events (75). At their peaks
+  the SPG cools by **−0.37 °C per decade on average** (median −0.39 °C;
+  1.3σ of the SST decadal change). 67 of 75 show some SPG cooling, but only
+  21 of 75 cross the −0.5 °C SPG1 threshold. In the scatter the two event
+  sets form an L-shape that overlaps only in the lower-left corner: strong
+  AMOC declines reliably cool the SPG, but usually not by enough to count
+  as an SPG1 event, and most SPG1 events need only a moderate AMOC decline
+  (−1.5 Sv on average).
 
 Caveat: this AMOC index is the annual maximum overturning at 30°N, well
 south of the SPG; a 45°N or SPG-latitude index might show tighter (or

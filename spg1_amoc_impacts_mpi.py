@@ -39,7 +39,9 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from spg1_amoc_mpi import STEM, load_amoc
+from spg1_amoc_mpi import (
+    STEM, find_amoc_events, load_amoc, match_threshold,
+)
 from spg1_events import DATADIR, FIGDIR, LAT_BOUNDS, LON_BOUNDS, WINDOW
 
 SRC = ("/data/oacd/input_for_cvdp/MPI_ESM_TRSF/"
@@ -90,29 +92,6 @@ def winter_fields(var):
     )
     da.to_netcdf(cache)
     return da
-
-
-def find_amoc_events(change, threshold):
-    """Merge consecutive years where the AMOC decadal change < threshold."""
-    events = []
-    for year, flag in (change < threshold).items():
-        if flag and events and events[-1]["end"] == year - 1:
-            events[-1]["end"] = year
-        elif flag:
-            events.append({"start": year, "end": year})
-    for ev in events:
-        span = change.loc[ev["start"]:ev["end"]]
-        ev["peak_year"] = span.idxmin()
-        ev["peak_drop_Sv"] = span.min()
-    return pd.DataFrame(events)
-
-
-def match_threshold(change, n_target):
-    """Threshold (Sv) whose event count is closest to n_target."""
-    candidates = np.arange(-0.5, -4.0, -0.01)
-    counts = [len(find_amoc_events(change, t)) for t in candidates]
-    best = int(np.argmin([abs(c - n_target) for c in counts]))
-    return float(candidates[best])
 
 
 def overlaps(ev, others):

@@ -8,7 +8,10 @@ events found by spg1_events.py:
 
   1. decadal running means of AMOC and SPG SST, with event shading
   2. superposed-epoch composite of AMOC around event peak years
-  3. joint distribution of concurrent 10-yr changes (AMOC vs SPG SST)
+  3. joint distribution of concurrent 10-yr changes (AMOC vs SPG SST),
+     marking the SPG1 event peaks and the peaks of AMOC-decline events
+     (the SPG1 definition applied to the AMOC, threshold matched to give
+     the same number of events)
 
 Usage:
   python spg1_amoc_mpi.py
@@ -37,6 +40,29 @@ def load_amoc():
                      name="amoc")
 
 
+def find_amoc_events(change, threshold):
+    """Merge consecutive years where the AMOC decadal change < threshold."""
+    events = []
+    for year, flag in (change < threshold).items():
+        if flag and events and events[-1]["end"] == year - 1:
+            events[-1]["end"] = year
+        elif flag:
+            events.append({"start": year, "end": year})
+    for ev in events:
+        span = change.loc[ev["start"]:ev["end"]]
+        ev["peak_year"] = span.idxmin()
+        ev["peak_drop_Sv"] = span.min()
+    return pd.DataFrame(events)
+
+
+def match_threshold(change, n_target):
+    """Threshold (Sv) whose event count is closest to n_target."""
+    candidates = np.arange(-0.5, -4.0, -0.01)
+    counts = [len(find_amoc_events(change, t)) for t in candidates]
+    best = int(np.argmin([abs(c - n_target) for c in counts]))
+    return float(candidates[best])
+
+
 def epoch_composite(series, centres, lags):
     """Mean and quartiles of series anomalies around centre years.
 
@@ -57,7 +83,7 @@ def epoch_composite(series, centres, lags):
 def main():
     amoc = load_amoc()
     ts = pd.read_csv(DATADIR / f"{STEM}_timeseries.csv",
-                     index_col="winter_year")
+                     index_col="winter_model_year")
     events = pd.read_csv(DATADIR / f"{STEM}_events.csv")
 
     amoc_rm = amoc.rolling(WINDOW, center=True).mean()
@@ -97,6 +123,21 @@ def main():
           f"{np.nanmean(ev_amoc_chg):+.2f} Sv "
           f"(clim std of 10-yr change: {amoc_change.std():.2f} Sv)")
 
+    # the converse: SPG SST decadal change at AMOC-decline event peaks
+    threshold = match_threshold(amoc_change, len(events))
+    aev = find_amoc_events(amoc_change, threshold)
+    aev_sst_chg = sst_change.reindex(aev["peak_year"]).values
+    aev_amoc_chg = aev["peak_drop_Sv"].values
+    print(f"AMOC-decline events (< {threshold:.2f} Sv/decade): {len(aev)}")
+    print(f"mean SPG SST 10-yr change at AMOC event peaks: "
+          f"{np.nanmean(aev_sst_chg):+.2f} degC (median "
+          f"{np.nanmedian(aev_sst_chg):+.2f}; clim std of 10-yr change: "
+          f"{sst_change.std():.2f} degC)")
+    print(f"AMOC event peaks with SPG cooling: "
+          f"{int((aev_sst_chg < 0).sum())}/{len(aev)}; "
+          f"beyond the SPG1 threshold (< -0.5 degC): "
+          f"{int((aev_sst_chg < -0.5).sum())}/{len(aev)}")
+
     mean, q25, q75 = epoch_composite(amoc, events["peak_year"], LAGS)
 
     fig = plt.figure(figsize=(13, 9))
@@ -135,7 +176,12 @@ def main():
              label="all years")
     ev_sst_chg = sst_change.reindex(events["peak_year"]).values
     ax3.plot(ev_sst_chg, ev_amoc_chg, "o", ms=4, color="tab:red",
-             label="event peaks")
+             alpha=0.8, label=f"SPG1 event peaks ({len(events)})")
+    ax3.plot(aev_sst_chg, aev_amoc_chg, "s", ms=4, color="tab:blue",
+             alpha=0.8, label=f"AMOC event peaks ({len(aev)}); mean SST "
+             f"change {np.nanmean(aev_sst_chg):+.2f}\N{DEGREE SIGN}C")
+    ax3.axhline(threshold, color="tab:blue", ls="--", lw=0.8)
+    ax3.axvline(-0.5, color="tab:red", ls="--", lw=0.8)
     ax3.axhline(0, color="0.5", ls=":", lw=0.5)
     ax3.axvline(0, color="0.5", ls=":", lw=0.5)
     ax3.set_xlabel("SPG SST 10-yr change (\N{DEGREE SIGN}C)")
@@ -146,7 +192,8 @@ def main():
     fig.tight_layout()
     fig.savefig(FIGDIR / f"{STEM}_amoc.png", dpi=150)
 
-    out = pd.DataFrame({"amoc_Sv": amoc, "amoc_running_mean_Sv": amoc_rm,
+    out = pd.DataFrame({"year_CE": amoc.index - 7000, "amoc_Sv": amoc,
+                        "amoc_running_mean_Sv": amoc_rm,
                         "amoc_change_over_10yr_Sv": amoc_change})
     out.to_csv(DATADIR / f"{STEM}_amoc.csv", index_label="model_year")
     print(f"Wrote {STEM}_amoc.png and {STEM}_amoc.csv")
