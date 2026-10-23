@@ -178,6 +178,85 @@ Output files: `results/figures/SPG1_..._amoc.png` and
 `results/data/SPG1_..._amoc.csv` (AMOC series, running mean and decadal
 change on the model-year axis).
 
+## Climate impacts of AMOC weakening vs SPG1 events (`spg1_amoc_impacts_mpi.py`)
+
+To separate what the SPG1 events do from what an AMOC slowdown does, winter
+(DJFM) SST, surface air temperature and precipitation for MPI-ESM-TRSF
+(monthly `tas`/`pr`/`sst` from `/data/oacd/input_for_cvdp/MPI_ESM_TRSF/`)
+are mapped three ways on the same decadal footing:
+
+- **SPG1 composite**: the 74 SPG1 events, mid-event winter minus the
+  preceding 10 winters (as `spg1_composite.py`, now also for tas and pr);
+- **AMOC-decline composite**: the SPG1 logic applied to the 30°N AMOC
+  instead of SPG SST, i.e. years where its decadal running mean falls by
+  more than a threshold over 10 years. The threshold, −2.0 Sv/decade
+  (1.8σ), is chosen to give the same number of events (75 vs 74), so the
+  two selections are equally strict. Same anomaly definition;
+- **regression** of the 10-yr change in each grid point's decadal running
+  mean on the 10-yr AMOC change, scaled to a 1 Sv weakening (the 10-yr
+  differencing removes the orbital trend).
+
+```bash
+SPG1_CACHE=/some/scratch python spg1_amoc_impacts_mpi.py
+```
+
+(The per-winter fields, ~0.6 GB per variable, are cached in `$SPG1_CACHE`,
+default `results/data`.)
+
+![SPG1 events vs AMOC weakening](results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF.png)
+
+Only 34 of the 75 AMOC declines fall within 5 years of an SPG1 event (33 of
+74 SPG1 events coincide with one). This is consistent with the AMOC analysis
+above: AMOC weakening accompanies SPG events but does not reliably produce
+them. North Atlantic sector (20–80°N, 90°W–40°E) pattern correlations with
+the SPG1 composite, and SPG-box means:
+
+| | SST | tas | pr |
+|---|---|---|---|
+| pattern r: SPG1 vs AMOC-decline composite | 0.80 | 0.28 | 0.38 |
+| pattern r: SPG1 vs regression | 0.79 | 0.53 | 0.48 |
+| pattern r: SPG1 vs AMOC declines *without* SPG1 | 0.58 | **−0.34** | 0.05 |
+| SPG box, SPG1 composite | −0.43 °C | −0.57 °C | +0.01 mm/d |
+| SPG box, AMOC-decline composite | −0.26 °C | −0.23 °C | −0.02 mm/d |
+| SPG box, per 1 Sv weakening | −0.17 °C | −0.19 °C | −0.03 mm/d |
+
+- **SST: the same fingerprint.** AMOC weakening produces the
+  SPG-cold / Gulf Stream-warm dipole of the SPG1 composite (r ≈ 0.8), only
+  weaker in the box (about 60% as strong for an equally strict selection).
+  The regression adds cooling extending into the Nordic, Barents and
+  Greenland Seas, where the SPG1 composite has slight warming.
+- **Air temperature: different patterns.** AMOC weakening cools the whole
+  Arctic/sub-Arctic, including northern Eurasia (≈ −0.2 to −0.3 °C per Sv
+  in the regression): the classic hemispheric AMOC fingerprint. The SPG1
+  composite instead pairs strong cooling over Labrador, Baffin and Greenland
+  (beyond −1 °C) with comparable *warming* over the Barents Sea and northern
+  Eurasia. The split composite (below) shows where that warming comes from:
+  AMOC declines that come with an SPG1 event have the Eurasian warming,
+  while those without one have Eurasian *cooling* (pattern r = −0.34 against
+  SPG1). The Eurasian warm anomaly is therefore an atmospheric-circulation
+  response tied to the SPG cooling itself (NAO-like), not an AMOC effect.
+- **Precipitation.** The regression shows the expected AMOC signature in the
+  tropics: a southward shift of the Atlantic ITCZ (drying from about 0–10°N
+  and over northern South America, wetting just south of the equator) plus
+  drying over the cooled northern North Atlantic and Nordic Seas. The SPG1
+  composite shares the North Atlantic part (r ≈ 0.4–0.5), but its tropical
+  signals, mostly in the Pacific, are dominated by noise from single
+  winters (note the regression's much smaller scale, ~0.05 mm/day per Sv).
+
+![AMOC declines with vs without SPG1 events](results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_split.png)
+
+Caveats: each event composite uses one winter per event, so it is noisy
+(especially for pr and away from the North Atlantic). The regression is far
+smoother but assumes a linear response. A typical AMOC event drop of ~2–3 Sv
+gives regression-implied anomalies about 2–3× the per-Sv values. The AMOC
+index is at 30°N (see above).
+
+Output files: `results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF{,_split}.png`,
+`results/data/SPG1_..._amoc_events.csv` (AMOC-decline events with an
+SPG1-overlap flag), `results/data/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_stats.csv`
+and the composite/regression fields in
+`results/data/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF.nc`.
+
 ## Results: UKESM1-0-LL historical+ssp245 (`spg1_events_ukesm.py`)
 
 The `UKESM1_geog0121` folder holds CMIP6 UKESM1-0-LL output. The r1i1p1f2

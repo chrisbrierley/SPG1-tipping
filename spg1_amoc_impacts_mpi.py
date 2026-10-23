@@ -1,0 +1,297 @@
+"""Temperature and precipitation impacts of AMOC weakening in MPI-ESM-TRSF,
+for comparison with the SPG1 event composites.
+
+Three estimates of the winter (DJFM) SST, tas and pr response, all on the
+same decadal footing as the SPG1 definition:
+
+  A. SPG1 composite: the 74 SPG1 events (spg1_events.py), mid-event winter
+     minus the mean of the preceding 10 winters (as spg1_composite.py);
+  B. AMOC-decline composite: "events" where the decadal running mean of the
+     annual 30N AMOC (Jiang et al.; see spg1_amoc_mpi.py) falls by more than
+     a threshold over 10 years. The threshold is chosen so the number of
+     AMOC events matches the number of SPG1 events (equal selection
+     strength). Same mid-event-minus-preceding-decade anomaly as A;
+  C. Regression: at each grid point the 10-yr change of the decadal running
+     mean of the winter field regressed on the 10-yr change of the decadal
+     running-mean AMOC, scaled to a 1 Sv weakening. The 10-yr differencing
+     removes the slow orbital trend.
+
+The AMOC events are then split by whether they overlap an SPG1 event, to
+separate the AMOC-only response from the response with SPG cooling.
+
+Winter fields for every winter (~0.6 GB per variable) are cached in
+$SPG1_CACHE (default results/data); they are regenerable.
+
+Usage:
+  SPG1_CACHE=/some/scratch python spg1_amoc_impacts_mpi.py
+"""
+
+import calendar
+import os
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import cartopy.crs as ccrs
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import xarray as xr
+
+from spg1_amoc_mpi import STEM, load_amoc
+from spg1_events import DATADIR, FIGDIR, LAT_BOUNDS, LON_BOUNDS, WINDOW
+
+SRC = ("/data/oacd/input_for_cvdp/MPI_ESM_TRSF/"
+       "{var}_Amon_MPI_ESM_TRSF_slo0043_100101_885012.nc")
+CACHEDIR = Path(os.environ.get("SPG1_CACHE", DATADIR))
+VARS = {  # name: (scale, offset, label, units, cmap)
+    "sst": (1.0, -273.15, "winter SST", "\N{DEGREE SIGN}C", "RdBu_r"),
+    "tas": (1.0, -273.15, "winter surface air temperature",
+            "\N{DEGREE SIGN}C", "RdBu_r"),
+    "pr": (86400.0, 0.0, "winter precipitation", "mm day$^{-1}$", "BrBG"),
+}
+BASELINE_YEARS = 10
+OVERLAP_YEARS = 5  # AMOC and SPG1 events this close count as coincident
+# North Atlantic / Europe sector used for pattern correlations
+SECTOR_LAT = (20.0, 80.0)
+SECTOR_LON = (-90.0, 40.0)
+
+
+def winter_fields(var):
+    """DJFM day-weighted mean field for every complete winter (cached)."""
+    cache = CACHEDIR / f"MPI_ESM_TRSF_winter_{var}.nc"
+    if cache.exists():
+        return xr.open_dataarray(cache)
+    print(f"Computing winter {var} fields", flush=True)
+    ds = xr.open_dataset(SRC.format(var=var), decode_times=False)
+    tvals = ds["time"].values
+    years = (tvals // 1e4).astype(int)
+    months = (tvals // 1e2).astype(int) % 100
+    data = ds[var].values  # (time, lat, lon), loads ~7 GB
+    scale, offset = VARS[var][:2]
+
+    winters = np.where(months == 12, years + 1, years)
+    djfm = np.isin(months, [12, 1, 2, 3])
+    out, labels = [], []
+    for w in np.unique(winters[djfm]):
+        idx = np.flatnonzero(djfm & (winters == w))
+        if len(idx) != 4:
+            continue
+        days = np.array([calendar.monthrange(years[i], months[i])[1]
+                         for i in idx], dtype=float)
+        out.append(np.tensordot(days / days.sum(), data[idx], axes=1))
+        labels.append(w)
+    da = xr.DataArray(
+        np.array(out, dtype=np.float32) * scale + offset,
+        coords={"winter": labels, "lat": ds["lat"].values,
+                "lon": ds["lon"].values},
+        dims=("winter", "lat", "lon"), name=var,
+    )
+    da.to_netcdf(cache)
+    return da
+
+
+def find_amoc_events(change, threshold):
+    """Merge consecutive years where the AMOC decadal change < threshold."""
+    events = []
+    for year, flag in (change < threshold).items():
+        if flag and events and events[-1]["end"] == year - 1:
+            events[-1]["end"] = year
+        elif flag:
+            events.append({"start": year, "end": year})
+    for ev in events:
+        span = change.loc[ev["start"]:ev["end"]]
+        ev["peak_year"] = span.idxmin()
+        ev["peak_drop_Sv"] = span.min()
+    return pd.DataFrame(events)
+
+
+def match_threshold(change, n_target):
+    """Threshold (Sv) whose event count is closest to n_target."""
+    candidates = np.arange(-0.5, -4.0, -0.01)
+    counts = [len(find_amoc_events(change, t)) for t in candidates]
+    best = int(np.argmin([abs(c - n_target) for c in counts]))
+    return float(candidates[best])
+
+
+def overlaps(ev, others):
+    return bool(((others["start"] <= ev["end"] + OVERLAP_YEARS)
+                 & (others["end"] >= ev["start"] - OVERLAP_YEARS)).any())
+
+
+def composite(field, mids):
+    """Mean over events of mid winter minus the preceding 10 winters."""
+    first = int(field["winter"][0])
+    mids = [m for m in mids if m - BASELINE_YEARS >= first]
+    anoms = [
+        field.sel(winter=m)
+        - field.sel(winter=slice(m - BASELINE_YEARS, m - 1)).mean("winter")
+        for m in mids
+    ]
+    return xr.concat(anoms, "event").mean("event"), len(mids)
+
+
+def regression(field, amoc_change):
+    """Slope of decadal field change on decadal AMOC change (per Sv)."""
+    rm = field.rolling(winter=WINDOW, center=True).mean()
+    dfield = rm - rm.shift(winter=WINDOW)
+    x = xr.DataArray(amoc_change.reindex(field["winter"].values).values,
+                     coords={"winter": field["winter"]}, dims="winter")
+    ok = x.notnull() & dfield.isel(lat=0, lon=0, drop=True).notnull()
+    x, dfield = x.where(ok, drop=True), dfield.where(ok, drop=True)
+    xa = x - x.mean()
+    ya = dfield - dfield.mean("winter")
+    slope = (xa * ya).sum("winter") / (xa ** 2).sum("winter")
+    corr = slope * xa.std() / ya.std("winter")
+    return slope, corr
+
+
+def pattern_corr(a, b):
+    """Area-weighted centred pattern correlation over the N Atlantic sector."""
+    def sector(da):
+        da = da.assign_coords(lon=((da["lon"] + 180) % 360) - 180).sortby("lon")
+        lat = da["lat"]
+        lat_sl = (slice(*SECTOR_LAT[::-1]) if lat[0] > lat[-1]
+                  else slice(*SECTOR_LAT))
+        return da.sel(lat=lat_sl, lon=slice(*SECTOR_LON))
+    a, b = sector(a), sector(b)
+    w = np.cos(np.deg2rad(a["lat"])) * xr.ones_like(a)
+    am = (a * w).sum() / w.sum()
+    bm = (b * w).sum() / w.sum()
+    cov = (w * (a - am) * (b - bm)).sum()
+    return float(cov / np.sqrt((w * (a - am) ** 2).sum()
+                               * (w * (b - bm) ** 2).sum()))
+
+
+def box_mean(da):
+    lat = da["lat"]
+    lat_sl = (slice(LAT_BOUNDS[1], LAT_BOUNDS[0]) if lat[0] > lat[-1]
+              else slice(*LAT_BOUNDS))
+    box = da.sel(lat=lat_sl, lon=slice(LON_BOUNDS[0] % 360, 360))
+    return float(box.weighted(np.cos(np.deg2rad(box["lat"]))).mean())
+
+
+def plot_grid(panels, col_titles, fname, suptitle, shared_cols):
+    """Rows = variables, columns = estimates.
+
+    Columns listed in shared_cols share a symmetric colour scale per row
+    (clipped at the 99.5th percentile); the others get their own.
+    """
+    proj = ccrs.Robinson(central_longitude=-30)
+    nrow, ncol = len(panels), len(col_titles)
+    fig, axes = plt.subplots(nrow, ncol, figsize=(5.2 * ncol, 3.1 * nrow),
+                             subplot_kw={"projection": proj}, squeeze=False)
+    for r, (var, fields) in enumerate(panels.items()):
+        label, unit, cmap = VARS[var][2:]
+        shared = max(float(np.nanpercentile(np.abs(fields[c].values), 99.5))
+                     for c in shared_cols)
+        for c, (ax, field) in enumerate(zip(axes[r], fields)):
+            if c in shared_cols:
+                vmax, u = shared, unit
+            else:
+                vmax = float(np.nanpercentile(np.abs(field.values), 99.5))
+                u = f"{unit} per Sv weakening"
+            pcm = ax.pcolormesh(field["lon"], field["lat"], field.values,
+                                transform=ccrs.PlateCarree(), cmap=cmap,
+                                vmin=-vmax, vmax=vmax, shading="auto")
+            ax.coastlines(lw=0.4)
+            ax.plot([LON_BOUNDS[0], LON_BOUNDS[1], LON_BOUNDS[1],
+                     LON_BOUNDS[0], LON_BOUNDS[0]],
+                    [LAT_BOUNDS[0], LAT_BOUNDS[0], LAT_BOUNDS[1],
+                     LAT_BOUNDS[1], LAT_BOUNDS[0]],
+                    transform=ccrs.PlateCarree(), color="k", lw=0.8)
+            ax.set_global()
+            ax.set_title(f"{label}\n{col_titles[c]}", fontsize=9)
+            fig.colorbar(pcm, ax=ax, shrink=0.75, label=u, pad=0.02)
+    fig.suptitle(suptitle, fontsize=12)
+    fig.tight_layout()
+    fig.savefig(FIGDIR / fname, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Wrote {fname}", flush=True)
+
+
+def main():
+    spg = pd.read_csv(DATADIR / f"{STEM}_events.csv")
+    amoc = load_amoc()
+    amoc_rm = amoc.rolling(WINDOW, center=True).mean()
+    amoc_change = amoc_rm - amoc_rm.shift(WINDOW)
+
+    threshold = match_threshold(amoc_change, len(spg))
+    aev = find_amoc_events(amoc_change, threshold)
+    aev["with_spg1"] = [overlaps(ev, spg) for _, ev in aev.iterrows()]
+    spg["with_amoc"] = [overlaps(ev, aev) for _, ev in spg.iterrows()]
+    aev.to_csv(DATADIR / f"{STEM}_amoc_events.csv", index=False)
+    print(f"AMOC threshold {threshold:.2f} Sv/decade "
+          f"({threshold / amoc_change.std():.2f} sigma) -> {len(aev)} AMOC "
+          f"events vs {len(spg)} SPG1 events")
+    print(f"AMOC events coinciding with an SPG1 event: "
+          f"{int(aev.with_spg1.sum())}/{len(aev)}; SPG1 events coinciding "
+          f"with an AMOC event: {int(spg.with_amoc.sum())}/{len(spg)}")
+
+    def mids(df):
+        return ((df["start"] + df["end"]) / 2).round().astype(int).tolist()
+
+    main_panels, split_panels, out = {}, {}, {}
+    stats = []
+    for var in VARS:
+        field = winter_fields(var).load()
+        c_spg, n_spg = composite(field, mids(spg))
+        c_amoc, n_amoc = composite(field, mids(aev))
+        c_with, n_with = composite(field, mids(aev[aev.with_spg1]))
+        c_without, n_without = composite(field, mids(aev[~aev.with_spg1]))
+        slope, corr = regression(field, amoc_change)
+        reg = -slope  # response to a 1 Sv weakening
+        main_panels[var] = [c_spg, c_amoc, reg]
+        split_panels[var] = [c_with, c_without]
+        out.update({f"{var}_spg1_composite": c_spg,
+                    f"{var}_amoc_composite": c_amoc,
+                    f"{var}_amoc_with_spg1_composite": c_with,
+                    f"{var}_amoc_without_spg1_composite": c_without,
+                    f"{var}_per_Sv_weakening": reg,
+                    f"{var}_corr_with_amoc_change": corr})
+        stats.append({
+            "var": var,
+            "spg_box_spg1": box_mean(c_spg),
+            "spg_box_amoc": box_mean(c_amoc),
+            "spg_box_amoc_with_spg1": box_mean(c_with),
+            "spg_box_amoc_without_spg1": box_mean(c_without),
+            "spg_box_per_Sv": box_mean(reg),
+            "patcorr_spg1_vs_amoc": pattern_corr(c_spg, c_amoc),
+            "patcorr_spg1_vs_regression": pattern_corr(c_spg, reg),
+            "patcorr_spg1_vs_amoc_without_spg1": pattern_corr(c_spg,
+                                                              c_without),
+        })
+        del field
+
+    stats = pd.DataFrame(stats).set_index("var")
+    with pd.option_context("display.width", 200, "display.precision", 2):
+        print(stats.T)
+    stats.to_csv(DATADIR / "SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_stats.csv")
+    xr.Dataset(out).to_netcdf(DATADIR / "SPG1_vs_AMOC_impacts_MPI_ESM_TRSF.nc")
+
+    plot_grid(
+        main_panels,
+        [f"{n_spg} SPG1 events",
+         f"{n_amoc} AMOC declines (< {threshold:.2f} Sv/decade)",
+         "regression on decadal AMOC change"],
+        "SPG1_vs_AMOC_impacts_MPI_ESM_TRSF.png",
+        "MPI-ESM-TRSF Holocene transient: SPG1 events vs AMOC weakening\n"
+        "(composites: mid-event winter minus preceding 10 winters; "
+        "regression: per 1 Sv weakening)",
+        shared_cols=(0, 1),
+    )
+    plot_grid(
+        split_panels,
+        [f"{n_with} AMOC declines with an SPG1 event",
+         f"{n_without} AMOC declines without an SPG1 event"],
+        "SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_split.png",
+        "MPI-ESM-TRSF: AMOC declines with vs without SPG1 events\n"
+        f"(within {OVERLAP_YEARS} years; mid-event winter minus preceding "
+        "10 winters)",
+        shared_cols=(0, 1),
+    )
+
+
+if __name__ == "__main__":
+    main()
