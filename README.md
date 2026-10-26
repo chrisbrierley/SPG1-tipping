@@ -275,7 +275,7 @@ the SPG1 composite, and SPG-box means:
   response is closer to a direct AMOC/SST response, while the
   winter-specific part is shaped by the event's circulation anomaly.
 
-![AMOC declines with vs without SPG1 events](results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_split.png)
+![AMOC declines with vs without SPG1 events](results/figures/AMOC_declines_with_vs_without_SPG1_MPI_ESM_TRSF.png)
 
 ### Regression patterns: SPG cooling vs AMOC weakening
 
@@ -311,13 +311,27 @@ differences show what goes with the SPG beyond the AMOC:
     ENSO/Pacific link to decadal SPG variability in this model. The
     regression cannot say which way it acts.
 
+Composite maps are stippled where fewer than two-thirds of the events
+have an anomaly of the same sign as the composite mean (`AGREE_FRAC` in
+the script; grid points where the field never varies, e.g. SST over land
+and under sea ice, are not stippled). By that test the event composites
+are robust over only 2–8% of the globe:
+
+- **Robust:** the SPG/Labrador Sea cooling and Gulf Stream warming in SST,
+  the cooling over Labrador, Baffin and Greenland in air temperature, and
+  in the AMOC-decline composite the high-Arctic cooling.
+- **Not robust:** almost everything else, including the Eurasian warming in
+  the SPG1 composite and the tropical rainfall patterns. These are
+  consistent averages, but individual events often have the opposite sign.
+
 Caveats: each event composite uses one winter per event, so it is noisy
 (especially for pr and away from the North Atlantic). The regression is far
 smoother but assumes a linear response. A typical AMOC event drop of ~2–3 Sv
 gives regression-implied anomalies about 2–3× the per-Sv values. The AMOC
 index is at 30°N (see above).
 
-Output files: `results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF{,_split}.png`,
+Output files: `results/figures/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF.png`,
+`results/figures/AMOC_declines_with_vs_without_SPG1_MPI_ESM_TRSF.png`,
 `results/figures/SPG1_vs_AMOC_regressions_MPI_ESM_TRSF.png`,
 `results/data/SPG1_..._amoc_events.csv` (AMOC-decline events with an
 SPG1-overlap flag), `results/data/SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_stats.csv`

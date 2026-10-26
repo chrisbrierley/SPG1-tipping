@@ -22,6 +22,9 @@ definition:
 The AMOC events are then split by whether they overlap an SPG1 event, to
 separate the AMOC-only response from the response with SPG cooling.
 
+Composite maps are stippled where fewer than AGREE_FRAC of the events have
+an anomaly of the same sign as the composite mean.
+
 Seasonal fields for every year (~0.6 GB per variable and season) are
 cached in $SPG1_CACHE (default results/data); they are regenerable. Annual
 means are calendar-year (Jan-Dec) means labelled by that year; winters are
@@ -65,6 +68,8 @@ ROWS = {  # name: (var, season, scale, offset, label, units, cmap)
 }
 BASELINE_YEARS = 10
 OVERLAP_YEARS = 5  # AMOC and SPG1 events this close count as coincident
+AGREE_FRAC = 2 / 3  # stipple composites where fewer events share the mean sign
+AGREE_LABEL = "two-thirds"
 # North Atlantic / Europe sector used for pattern correlations
 SECTOR_LAT = (20.0, 80.0)
 SECTOR_LON = (-90.0, 40.0)
@@ -117,8 +122,12 @@ def overlaps(ev, others):
                  & (others["end"] >= ev["start"] - OVERLAP_YEARS)).any())
 
 
-def composite(field, mids):
-    """Mean over events of the mid-event season minus the preceding 10."""
+def composite(field, mids, valid):
+    """Mean over events of the mid-event season minus the preceding 10.
+
+    Also returns the fraction of events sharing the sign of the mean,
+    masked outside valid (points where the field actually varies).
+    """
     first, last = int(field["year"][0]), int(field["year"][-1])
     mids = [m for m in mids if m - BASELINE_YEARS >= first and m <= last]
     anoms = [
@@ -126,7 +135,11 @@ def composite(field, mids):
         - field.sel(year=slice(m - BASELINE_YEARS, m - 1)).mean("year")
         for m in mids
     ]
-    return xr.concat(anoms, "event").mean("event"), len(mids)
+    anoms = xr.concat(anoms, "event")
+    mean = anoms.mean("event")
+    # fraction of events whose anomaly has the same sign as the mean
+    agree = (np.sign(anoms) == np.sign(mean)).mean("event")
+    return mean, len(mids), agree.where(valid)
 
 
 def regression(field, index_change):
@@ -169,11 +182,19 @@ def box_mean(da):
     return float(box.weighted(np.cos(np.deg2rad(box["lat"]))).mean())
 
 
-def plot_grid(panels, col_titles, fname, suptitle, unit_suffix=""):
+def stippled_frac(agree):
+    """Area fraction of valid grid points below the sign-agreement cut."""
+    w = np.cos(np.deg2rad(agree["lat"])) * agree.notnull()
+    return float((w * (agree < AGREE_FRAC)).sum() / w.sum())
+
+
+def plot_grid(panels, col_titles, fname, suptitle, unit_suffix="",
+              stipple=None):
     """Rows = variable/season, columns = estimates.
 
     The columns of each row share a symmetric colour scale (clipped at the
-    99.5th percentile).
+    99.5th percentile). stipple, if given, holds a sign-agreement field per
+    panel; grid points below AGREE_FRAC are stippled.
     """
     proj = ccrs.Robinson(central_longitude=-30)
     nrow, ncol = len(panels), len(col_titles)
@@ -187,6 +208,13 @@ def plot_grid(panels, col_titles, fname, suptitle, unit_suffix=""):
             pcm = ax.pcolormesh(field["lon"], field["lat"], field.values,
                                 transform=ccrs.PlateCarree(), cmap=cmap,
                                 vmin=-vmax, vmax=vmax, shading="auto")
+            if stipple is not None:
+                agree = stipple[row][c]
+                lat2, lon2 = xr.broadcast(agree["lat"], agree["lon"])
+                weak = (agree < AGREE_FRAC).values
+                ax.scatter(lon2.values[weak], lat2.values[weak], s=0.4,
+                           c="k", marker=".", linewidths=0,
+                           transform=ccrs.PlateCarree())
             ax.coastlines(lw=0.4)
             ax.plot([LON_BOUNDS[0], LON_BOUNDS[1], LON_BOUNDS[1],
                      LON_BOUNDS[0], LON_BOUNDS[0]],
@@ -230,19 +258,27 @@ def main():
         return ((df["start"] + df["end"]) / 2).round().astype(int).tolist()
 
     main_panels, split_panels, reg_panels, out = {}, {}, {}, {}
+    main_agree, split_agree = {}, {}
     stats = []
     for var in ROWS:
         field = seasonal_fields(var).load()
-        c_spg, n_spg = composite(field, mids(spg))
-        c_amoc, n_amoc = composite(field, mids(aev))
-        c_with, n_with = composite(field, mids(aev[aev.with_spg1]))
-        c_without, n_without = composite(field, mids(aev[~aev.with_spg1]))
+        # sst over land (273.15 K) and under sea ice (-1.9 C) is constant
+        # apart from float32 noise; exclude it from the sign agreement
+        valid = field.std("year") > 1e-3
+        c_spg, n_spg, a_spg = composite(field, mids(spg), valid)
+        c_amoc, n_amoc, a_amoc = composite(field, mids(aev), valid)
+        c_with, n_with, a_with = composite(
+            field, mids(aev[aev.with_spg1]), valid)
+        c_without, n_without, a_without = composite(
+            field, mids(aev[~aev.with_spg1]), valid)
         slope, corr = regression(field, amoc_change)
         reg = -slope  # response to a 1 Sv weakening
         spg_slope, spg_corr = regression(field, spg_change)
         reg_spg = -spg_slope * spg_sd  # response to a 1-sigma SPG cooling
         main_panels[var] = [c_spg, c_amoc]
         split_panels[var] = [c_with, c_without]
+        main_agree[var] = [a_spg, a_amoc]
+        split_agree[var] = [a_with, a_without]
         reg_panels[var] = [reg_spg, reg * amoc_sd]
         out.update({f"{var}_spg1_composite": c_spg,
                     f"{var}_amoc_composite": c_amoc,
@@ -250,6 +286,10 @@ def main():
                     f"{var}_amoc_without_spg1_composite": c_without,
                     f"{var}_per_Sv_weakening": reg,
                     f"{var}_corr_with_amoc_change": corr,
+                    f"{var}_spg1_sign_agreement": a_spg,
+                    f"{var}_amoc_sign_agreement": a_amoc,
+                    f"{var}_amoc_with_spg1_sign_agreement": a_with,
+                    f"{var}_amoc_without_spg1_sign_agreement": a_without,
                     f"{var}_per_sigma_spg_cooling": reg_spg,
                     f"{var}_corr_with_spg_change": spg_corr})
         stats.append({
@@ -258,6 +298,8 @@ def main():
             "spg_box_amoc": box_mean(c_amoc),
             "spg_box_amoc_with_spg1": box_mean(c_with),
             "spg_box_amoc_without_spg1": box_mean(c_without),
+            "stippled_frac_spg1": stippled_frac(a_spg),
+            "stippled_frac_amoc": stippled_frac(a_amoc),
             "spg_box_per_Sv": box_mean(reg),
             "spg_box_per_sigma_amoc": box_mean(reg * amoc_sd),
             "spg_box_per_sigma_spg": box_mean(reg_spg),
@@ -282,7 +324,9 @@ def main():
          f"{n_amoc} AMOC declines (< {threshold:.2f} Sv/decade)"],
         "SPG1_vs_AMOC_impacts_MPI_ESM_TRSF.png",
         "MPI-ESM-TRSF Holocene transient: SPG1 events vs AMOC weakening\n"
-        "(mid-event winter/year minus preceding 10)",
+        "(mid-event winter/year minus preceding 10; stippled where fewer "
+        f"than {AGREE_LABEL} of events share the sign of the mean)",
+        stipple=main_agree,
     )
     plot_grid(
         reg_panels,
@@ -301,10 +345,12 @@ def main():
         split_panels,
         [f"{n_with} AMOC declines with an SPG1 event",
          f"{n_without} AMOC declines without an SPG1 event"],
-        "SPG1_vs_AMOC_impacts_MPI_ESM_TRSF_split.png",
+        "AMOC_declines_with_vs_without_SPG1_MPI_ESM_TRSF.png",
         "MPI-ESM-TRSF: AMOC declines with vs without SPG1 events\n"
         f"(within {OVERLAP_YEARS} years; mid-event winter/year minus "
-        "preceding 10)",
+        "preceding 10; stippled where fewer\nthan "
+        f"{AGREE_LABEL} of events share the sign of the mean)",
+        stipple=split_agree,
     )
 
 
