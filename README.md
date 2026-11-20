@@ -467,6 +467,10 @@ UKESM1-0-LL:
 MPI-ESM1-2-LR grand ensemble:
 - `tos_Omon` hist+ssp245 for all 30 members (r1–r30 i1p1f1) — 420 files,
   used for the true-SST MPI-GE analysis below
+- `tasmin_day` hist+ssp245 for all 30 members — 420 files (95 GB) from
+  DKRZ, downloaded and checksum-verified for true frost days in
+  `spg1_uk_extremes.py`; now held alongside the other MPI-GE daily fields
+  in `/data/oacd/smiles/MPI/{historical,ssp245}/tasmin_day/`
 
 Note: ssp245 and ssp585 have only 5 `tos` members (r1–r4, r8). The big
 UKESM ensembles are **ssp370 and ssp126 (16 members each)**, including all
@@ -608,3 +612,123 @@ Using true SST changes the headline winter composite in an instructive way:
 Output files: `SPG1_MPI-ESM1-2-LR_historical-ssp245_ensemble_tos_{events.csv,timeseries.csv,png}`,
 `SPG1_composite_MPIGE_tos_winter.png` (+ `_winter_sst.nc`, `_winter_pr.nc`),
 and `SPG1_composite_MPIGE_tos_extremes_{rx5day,frostdays}.png` (+ `_extremes.nc`).
+
+## Extremes over the British Isles (`spg1_uk_extremes.py`)
+
+Zoomed composites of the annual xclim extreme indices (RX5day, frost days)
+around the British Isles for the two grand ensembles, keyed off their SPG1
+events:
+
+- **UKESM1-0-LL hist+ssp370** (13 members, 33 events): daily `pr` and true
+  `tasmin` streamed from CEDA over OPeNDAP. CEDA I/O failures are common,
+  so each member is cached in `SPG1_CACHE` as soon as it is done and
+  failed members are retried on the next run.
+- **MPI-ESM1-2-LR hist+ssp245** (30 members, 95 events): local daily `pr`
+  and true daily `tasmin` downloaded from DKRZ into the local holding (see
+  the ESGF section). The earlier daily-mean `tas` version gave
+  2–3 times too few frost days (e.g. 12 vs 29 days/yr in south-east England).
+
+Frost-day cells averaging under 1 day/yr (open sea) are masked.
+
+The change for an event is the mean of the 10 years from its start minus
+the mean of the 10 years before. The **non-event distribution** is the same
+statistic at every start year whose 20-year window overlaps no event in
+that member (2237 decades in UKESM, 4800 in MPI-GE). The event and
+non-event figures both shade the composite mean change, on the same colour
+scale. In the event figure, bold outlines enclose the grid cells where the
+composite mean is significant at p < 0.05 in the Monte Carlo test below.
+In the non-event figure, they enclose cells where more than 75% of the
+decades share the sign of the mean change. A third figure shades the
+standard deviation of the non-event changes.
+
+![SPG1 event extremes over the British Isles](results/figures/SPG1_UK_extremes_events.png)
+
+![Non-event decadal changes in extremes over the British Isles](results/figures/SPG1_UK_extremes_nonevents.png)
+
+![Non-event variability of extremes over the British Isles](results/figures/SPG1_UK_extremes_nonevents_std.png)
+
+Hardly any cell reaches 75% sign agreement, for events or non-events. Over the British Isles the
+median agreement is 50–58%, close to a coin toss. The best cells reach 76%
+(UKESM RX5day, the drying west of Scotland; the only outlined land-adjacent
+cells), 71% (MPI-GE frost days) and at most 68% for any non-event
+composite. So none of the composite-mean patterns is robust across events
+at this level.
+
+### Monte Carlo significance
+
+Sign agreement asks whether individual events agree. A Monte Carlo test asks
+instead whether the composite *mean* is unusual. Each of 10,000 random
+composites draws as many non-event decades as there are events, matching
+each event with a decade that starts within ±20 years of it (from any
+member). Random composites therefore share the events' timing and their
+share of the forced trend. The p-value is two-sided: twice the smaller tail
+fraction of random composite means at least as far out as the real one.
+
+![Monte Carlo p-values of the composite mean changes](results/figures/SPG1_UK_extremes_pvalue.png)
+
+The test is well calibrated: fake event sets drawn from the non-event
+decades themselves give p < 0.05 at 4–6% of grid cells in the 50–59°N,
+11°W–2°E box. The real events give 20% (UKESM RX5day), 22% (UKESM frost
+days), 11% (MPI-GE RX5day) and 37% (MPI-GE frost days). The 95th
+percentiles of the fake fractions are 14%, 10%, 14% and 34%. So three of
+the four panels are field-significant at about 5%, and MPI-GE RX5day is
+not. The significant regions are:
+
+- **UKESM RX5day**: the drying of extremes west and north-west of Scotland
+  (p < 0.01 over the Hebrides and the sea beyond).
+- **UKESM frost days**: scattered cells in Ireland, western Scotland and
+  the English Midlands. Here events lose fewer frost days than
+  time-matched non-event decades (the island of Ireland average has
+  p = 0.03).
+- **MPI-GE frost days**: the loss of frost days over southern England and
+  Wales (p < 0.01; Wales area average p = 0.01, England p = 0.06), plus a
+  small gain over northern Scotland and the sea to its north.
+- **MPI-GE RX5day**: only East Anglia and isolated sea cells (England
+  average p = 0.04), which is not field-significant.
+
+Area averages use Natural Earth `admin_0_map_units` outlines, weighted by
+each cell's fractional overlap and cos(lat). The island of Ireland combines
+Ireland and Northern Ireland. The regions are small relative to the model
+grids, as these grid-cell equivalents show:
+
+| region | UKESM | MPI-GE |
+|---|---|---|
+| England | 7.4 | 4.9 |
+| Wales | 1.2 | 0.8 |
+| Scotland | 4.9 | 3.3 |
+| Ireland (island) | 4.8 | 3.2 |
+
+Event vs non-event area averages for England:
+
+| | event mean | % > +1 / < −1 | non-event mean ± std | % > +1 / < −1 |
+|---|---|---|---|---|
+| UKESM RX5day (mm) | +0.7 | 45 / 36 | +0.6 ± 4.6 | 45 / 36 |
+| UKESM frost days | −0.4 | 33 / 42 | −1.1 ± 3.9 | 25 / 52 |
+| MPI-GE RX5day (mm) | −0.5 | 33 / 45 | +0.1 ± 2.8 | 36 / 34 |
+| MPI-GE frost days | −2.0 | 31 / 62 | −1.2 ± 5.5 | 33 / 51 |
+
+- **The ±1 threshold sits well inside the decadal noise.** Decade-to-decade
+  changes have standard deviations of 3–6 mm (RX5day) and 2–6 days/yr
+  (frost days), so 25–50% of non-event decades already pass ±1 in each
+  direction. The event contours mostly sit in the same range.
+- **Frost days: the two models disagree in sign, relative to non-event
+  decades.** In UKESM, events lose fewer frost days than non-event decades
+  (about +0.7 days/yr relative to the ssp370 warming trend in England, +1
+  in Scotland and +0.7 in Ireland). In MPI-GE, events lose *more* frost
+  days than non-event decades over England and Wales (about −0.8 to −1.1
+  days/yr), and slightly fewer in Scotland. The MPI-GE result survives the
+  switch from daily-mean `tas` to true `tasmin`, so it is not an artefact
+  of the frost-day definition. All of these offsets are small (≤ 0.3
+  non-event standard deviations).
+- **RX5day**: no consistent UK signal. UKESM dries extremes over the sea
+  north-west of Scotland (Scotland −0.5 mm vs +0.8 for non-events), and
+  MPI-GE is near zero everywhere.
+
+Output files: `SPG1_UK_extremes_{events,nonevents,nonevents_std,pvalue}.png`;
+`SPG1_UK_extremes_{UKESM,MPIGE}_annual.nc` (annual indices per member);
+`SPG1_UK_extremes_{UKESM,MPIGE}_events.nc` (per-event change fields);
+`SPG1_UK_extremes_{UKESM,MPIGE}_regions_events.csv` (one row per event and
+region, with member and start year);
+`SPG1_UK_extremes_{UKESM,MPIGE}_pvalue.nc` (gridded Monte Carlo
+p-values); and `SPG1_UK_extremes_regions_summary.csv` (event vs non-event
+statistics, including each region's Monte Carlo p-value, `event_p_mc`).
