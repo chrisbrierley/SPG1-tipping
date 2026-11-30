@@ -79,6 +79,10 @@ AGREE_FRAC = 0.75  # outline cells where more than this share the mean's sign
 MC_DRAWS = 10000  # Monte Carlo composites drawn from the non-event decades
 MC_WINDOW = 20  # yr: each event is matched by non-events starting this close
 P_LEVELS = [0, 0.01, 0.05, 0.1, 0.2, 1]
+# contours of the non-event std. dev. on the event maps, and the spacing
+# (degrees along each contour) of their labels; None = one label per line
+SD_LEVELS = {"rx5day": np.arange(1, 16), "frost_days": [2, 4, 6, 8, 10]}
+SD_LABEL_EVERY = {"rx5day": 3.0, "frost_days": None}
 HALO = [pe.Stroke(linewidth=3.6, foreground="k"), pe.Normal()]
 FROST_MIN = 1.0  # days/yr: frost-day maps masked where the mean is lower
 SLAB_YEARS = 25  # years per OPeNDAP load, retried as a unit
@@ -372,7 +376,29 @@ def outline_segments(lon, lat, mask):
     return segs
 
 
-def plot_maps(results, kind, stat, fname, outline="agree"):
+def label_along(ax, cs, every, fmt="%g", fontsize=7):
+    """Label each contour line every `every` degrees along its length."""
+    if every is None:
+        ax.clabel(cs, fmt=fmt, fontsize=fontsize)
+        return
+    lon0, lon1, lat0, lat1 = PLOT_EXTENT
+    points = []
+    for segs in cs.allsegs:  # lon/lat vertices, one list per level
+        for seg in segs:
+            step = np.hypot(*np.diff(seg, axis=0).T)
+            dist = np.concatenate([[0], np.cumsum(step)])
+            for d in np.arange(every / 2, dist[-1], every):
+                x, y = (np.interp(d, dist, seg[:, k]) for k in (0, 1))
+                if lon0 < x < lon1 and lat0 < y < lat1:
+                    points.append((x, y))
+    if points:
+        xy = ax.projection.transform_points(
+            ccrs.PlateCarree(), *np.array(points).T)[:, :2]
+        ax.clabel(cs, fmt=fmt, fontsize=fontsize, manual=xy)
+
+
+def plot_maps(results, kind, stat, fname, outline="agree",
+              sd_contours=False):
     """Rows = models, columns = indices.
 
     kind "events" or "nonevents"; stat "mean" shades the composite mean
@@ -380,7 +406,8 @@ def plot_maps(results, kind, stat, fname, outline="agree"):
     maps compare directly) and outlines in bold the cells where more than
     AGREE_FRAC of the events/decades share the sign of that mean (outline
     "agree") or where its Monte Carlo p-value is below 0.05 (outline
-    "pvalue", events only); stat "std"
+    "pvalue", events only); sd_contours overlays labelled contours of the
+    non-event standard deviation (the interdecadal variability); stat "std"
     shades the standard deviation of the changes. Frost days are masked
     where they average under FROST_MIN per year (open sea).
     """
@@ -429,6 +456,13 @@ def plot_maps(results, kind, stat, fname, outline="agree"):
                 ax.add_collection(LineCollection(segs, colors="k",
                                                  linewidths=2.2,
                                                  transform=proj))
+                if sd_contours:
+                    sd = masked(results[model], "nonevents",
+                                index).std("sample")
+                    cs = ax.contour(sd["lon"], sd["lat"], sd.values,
+                                    levels=SD_LEVELS[index], colors="0.3",
+                                    linewidths=0.8, transform=proj)
+                    label_along(ax, cs, SD_LABEL_EVERY[index])
                 label = unit
             else:
                 pcm = ax.pcolormesh(f["lon"], f["lat"],
@@ -453,6 +487,11 @@ def plot_maps(results, kind, stat, fname, outline="agree"):
                    if outline == "pvalue" else
                    f"> {100 * AGREE_FRAC:g}% of {noun} share the sign of "
                    "the mean change")))
+    if sd_contours:
+        handles.append(Line2D(
+            [], [], color="0.3", lw=0.8,
+            label="std. dev. of non-event decadal changes (mm or days "
+                  "yr$^{-1}$)"))
     handles.append(Line2D([], [], ls="none",
                           label=f"frost days masked where < {FROST_MIN:g} "
                                 "day yr$^{-1}$ on average"))
@@ -624,7 +663,7 @@ def main():
         results[model]["pvalue"] = pvalue
 
     plot_maps(results, "events", "mean", "SPG1_UK_extremes_events.png",
-              outline="pvalue")
+              outline="pvalue", sd_contours=True)
     plot_maps(results, "nonevents", "mean", "SPG1_UK_extremes_nonevents.png")
     plot_maps(results, "nonevents", "std",
               "SPG1_UK_extremes_nonevents_std.png")

@@ -636,7 +636,10 @@ statistic at every start year whose 20-year window overlaps no event in
 that member (2237 decades in UKESM, 4800 in MPI-GE). The event and
 non-event figures both shade the composite mean change, on the same colour
 scale. In the event figure, bold outlines enclose the grid cells where the
-composite mean is significant at p < 0.05 in the Monte Carlo test below.
+composite mean is significant at p < 0.05 in the Monte Carlo test below,
+and thin labelled contours show the interdecadal variability (the standard
+deviation of the non-event decadal changes; every 1 mm for RX5day and
+every 2 days/yr for frost days).
 In the non-event figure, they enclose cells where more than 75% of the
 decades share the sign of the mean change. A third figure shades the
 standard deviation of the non-event changes.
