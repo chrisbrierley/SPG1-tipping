@@ -1,11 +1,28 @@
 # SPG1-tipping
+_This repository stores the code used to investigate sub-polar gyre events in several simulations. The final report entitled __Simulated sub-polar gyre events: AMOC links, but little UK weather impact__ can be downloaded [here](SPG-impacts-research-erport.pdf) and is available from Zenodo [doi:10.5281/zenodo.24716149](https://dx.doi.org/10.5281/zenodo.24716149)_  
+## Summary _(taken from the [report](https://dx.doi.org/10.5281/zenodo.24716149))_
+It is challenging to understand how an abrupt and substantial change in the North Atlantic's sub-polar gyre circulation will impact the UK. There is a lot of interest in the sub-polar gyre, because of the UK's investment of over £100M into an early warning system to detect its potential for crossing a tipping point. Less is known about the impacts of such a climate shift on the weather in the UK and elsewhere. Preliminary stakeholder discussions have instead substituted results from research about the weather impacts of a collapse of the Atlantic Meridional Overturning Circulation (AMOC), which can be forced to occur in climate models. 
 
-Using the PROMOTE definition to identify sub-polar gyre tipping in paleo runs.
+The identification by the PROMOTE team of a subpolar gyre cooling event definition, "SPG1", based on area-averaged sea surface temperatures, allows the weather impacts of a sub-polar gyre change to be assessed in existing climate model simulations. This definition flags extreme internal decadal variability, rather than a strong collapse. The use of Claude Code, especially via remote control of an emulated terminal on a Linux server, allowed much greater ambition in this research.  
 
-All analysis outputs land in `results/figures/` (maps and timeseries plots)
+Sub-polar gyre events in models:
+* Once-per-century frequency. SPG1 events occur roughly once per century in a 7,500 year MPI-ESM simulation of the Holocene, as well as the UKESM1-0-LL ensemble and the MPI-ESM1-2-LR grand ensemble for past and future century. Between 61% and 89% are considered persistent (SPG1P, lasting at least a decade).
+* Locally, but not globally, robust. Event composites are sign-consistent over only 2 to 8% of the globe. Statistical significance was not fully assessed, and the events are small (0.5 to 1.6 °C per decade). 
+
+Sub-polar gyre links with AMOC:
+* Events correlated, but not similarly extreme. In the Holocene simulation 69 of 74 events coincide with a decadal AMOC weakening (mean -1.5 Sv) at zero lag, so the AMOC gives no early warning of SPG cooling. AMOC weakening is close to necessary but not sufficient: only 21 of 75 equally rare AMOC declines reach the SPG1 threshold.
+* Similar SST fingerprints. SPG1 events and AMOC declines share the same winter SST pattern in the North Atlantic (pattern correlation 0.80), so SST reconstructions alone are unlikely to tell them apart. Winter air temperature differences mainly occur over the Barents Sea and northern Eurasia.
+
+Extreme weather impacts from a sub-polar gyre event:
+*	Weak teleconnections beyond the sub-polar North Atlantic. Frost-day and heavy-rainfall changes are largest over the gyre region, and reduce dramatically beyond there.  
+*	UK weather impacts are detectable. Some locations pass significance tests, but they are small, well inside decade-to-decade variability, and the two models disagree on their sign. 
+* __For practical purposes, the UK weather impacts of these sub-polar gyre events are negligible.__
+
+## Repository Structure
+
+All analysis outputs are stored in `results/figures/` (maps and timeseries plots)
 and `results/data/` (CSV event lists/timeseries and netCDF composite fields).
-The netCDFs are regenerable by the scripts and are not tracked in git; the
-CSVs and figures are.
+The netCDFs are regenerable by the scripts and are not tracked in git (given their size), however the CSVs and figures are.
 
 ## The SPG1 definition
 
